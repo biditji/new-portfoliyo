@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { mailto, site, type SocialLink } from "@/data/site";
+import { mailto, site } from "@/data/site";
 import { useMotion, type MotionSetup } from "@/hooks/useMotion";
 import { createContactScene } from "@/animations/contact";
 import { createStretch } from "@/animations/stretch";
 import Magnetic from "../Magnetic";
+import MessageLink from "../MessageLink";
 import RollText from "../RollText";
 
 const LINES = ["Let’s", "build", "something"];
@@ -57,8 +58,6 @@ export default function Contact() {
     }
   };
 
-  const links: SocialLink[] = [...site.socials, ...(site.linkedin ? [site.linkedin] : [])];
-
   return (
     <section
       ref={root}
@@ -94,17 +93,17 @@ export default function Contact() {
           </h2>
 
           <div className="contact__bottom">
-            <a href={mailto} className="contact__cta" data-contact-info data-cursor="link" data-cursor-label="Say hi">
+            <MessageLink className="contact__cta" data-contact-info data-cursor="link" data-cursor-label="Say hi">
               <span className="contact__cta-fill" aria-hidden="true" />
               <span className="contact__cta-text">Get in touch</span>
-              <span className="contact__cta-arrow" aria-hidden="true">
+              <span className="contact__cta-arrow" data-message-origin aria-hidden="true">
                 →
               </span>
-              <span className="sr-only">: email {site.email}</span>
-            </a>
+              <span className="sr-only">: write me a message</span>
+            </MessageLink>
 
             <ul className="contact__links">
-              <li className="contact__link-item" data-contact-info>
+              <li className="contact__link-item contact__link-item--email" data-contact-info>
                 <span className="t-label t-muted">Email</span>
                 <span className="contact__email-row">
                   <Magnetic strength={0.18}>
@@ -117,7 +116,7 @@ export default function Contact() {
                   </button>
                 </span>
               </li>
-              {links.map((link) => (
+              {site.socials.map((link) => (
                 <li key={link.label} className="contact__link-item" data-contact-info>
                   <span className="t-label t-muted">{link.label}</span>
                   <Magnetic strength={0.18}>
@@ -129,6 +128,16 @@ export default function Contact() {
                   </Magnetic>
                 </li>
               ))}
+              <li className="contact__link-item" data-contact-info>
+                <span className="t-label t-muted">Résumé</span>
+                <Magnetic strength={0.18}>
+                  <a href={site.resume.href} download={site.resume.fileName} className="contact__link">
+                    <RollText>Download</RollText>
+                    <span aria-hidden="true"> ↓</span>
+                    <span className="sr-only"> my résumé (PDF)</span>
+                  </a>
+                </Magnetic>
+              </li>
             </ul>
           </div>
         </div>

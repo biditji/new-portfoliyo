@@ -7,6 +7,7 @@ import Preloader from "@/components/Preloader";
 import CustomCursor from "@/components/CustomCursor";
 import Navigation from "@/components/Navigation";
 import GridOverlay from "@/components/GridOverlay";
+import MessagePanel from "@/components/MessagePanel";
 
 // One variable family does all the typographic work: weight and the width
 // axis (62 condensed — 125 extended) give the display contrast.
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Preloader />
         <Navigation />
         {children}
+        <MessagePanel />
         <CustomCursor />
         <GridOverlay />
       </body>

@@ -1,6 +1,9 @@
 import { gsap } from "@/lib/gsap";
 
-export type CursorState = "default" | "link" | "project" | "drag" | "hover";
+export type CursorState = "default" | "link" | "project" | "drag" | "hover" | "text";
+
+/** Height of the caret the dot becomes over a text field. */
+const CARET_HEIGHT = 26;
 
 /** Diameter of the solid dot per state. */
 const SIZE: Record<CursorState, number> = {
@@ -9,6 +12,7 @@ const SIZE: Record<CursorState, number> = {
   project: 108,
   drag: 96,
   hover: 132,
+  text: 2,
 };
 
 /** Scale of the trailing ring per state (base diameter in CSS). */
@@ -18,6 +22,7 @@ const RING: Record<CursorState, number> = {
   project: 0,
   drag: 0,
   hover: 0,
+  text: 0,
 };
 
 const LABEL: Record<CursorState, string> = {
@@ -26,6 +31,7 @@ const LABEL: Record<CursorState, string> = {
   project: "View",
   drag: "Drag",
   hover: "",
+  text: "",
 };
 
 const INTERACTIVE = "[data-cursor], a[href], button, [role='button'], summary";
@@ -39,6 +45,7 @@ const INTERACTIVE = "[data-cursor], a[href], button, [role='button'], summary";
  *   project  a solid disc with "View" / "Play" / "Private"
  *   drag     a solid disc with "Drag"
  *   hover    a large difference-blend spotlight
+ *   text     the dot stretches into a caret (the native I-beam is hidden too)
  */
 export function createCursor(root: HTMLElement) {
   const ball = root.querySelector<HTMLElement>("[data-cursor-ball]");
@@ -74,7 +81,8 @@ export function createCursor(root: HTMLElement) {
       // Grow the disc when a custom label is longer than the default size allows.
       size = Math.max(size, Math.ceil(label!.scrollWidth) + 34);
     }
-    gsap.to(ball, { width: size, height: size, duration: 0.5, ease: "power3.out", overwrite: "auto" });
+    const height = next === "text" ? CARET_HEIGHT : size;
+    gsap.to(ball, { width: size, height, duration: 0.5, ease: "power3.out", overwrite: "auto" });
     gsap.to(ring, { scale: RING[next], duration: 0.6, ease: "power3.out", overwrite: "auto" });
     gsap.to(label, { autoAlpha: nextText ? 1 : 0, duration: 0.25, overwrite: "auto" });
   }

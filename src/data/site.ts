@@ -1,10 +1,8 @@
 /**
  * Personal details. Every link here was taken from existing material:
- * - email: résumé (biditraj@gmail.com)
+ * - email, LinkedIn: résumé (public/bidit-raj-resume.pdf)
  * - GitHub + Instagram: previous portfolio (github.com/biditraj/my-portfoliyo, app/constants/footer.ts)
- * LinkedIn is not set because no real profile URL exists in any source
- * (the résumé only contains a placeholder link). Add it here and it will
- * appear in the contact section automatically.
+ * Socials appear in the contact section, the menu and the message panel automatically.
  */
 export type SocialLink = { label: string; handle: string; href: string };
 
@@ -21,9 +19,11 @@ export const site = {
   email: "biditraj@gmail.com",
   socials: [
     { label: "GitHub", handle: "@biditraj", href: "https://github.com/biditraj" },
+    { label: "LinkedIn", handle: "in/biditraj", href: "https://www.linkedin.com/in/biditraj/" },
     { label: "Instagram", handle: "@avg.developer", href: "https://www.instagram.com/avg.developer/" },
   ] satisfies SocialLink[],
-  linkedin: null as SocialLink | null,
+  /** Offered as a download; replace the file in /public to update it. */
+  resume: { href: "/bidit-raj-resume.pdf", fileName: "Bidit-Raj-Resume.pdf" },
 } as const;
 
 export const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Hello Bidit")}`;

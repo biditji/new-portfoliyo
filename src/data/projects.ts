@@ -23,11 +23,14 @@ export type Project = {
   cursor: string;
   status?: string;
   media: ProjectMedia;
+  /** The still's subject (fractions of the image) and how close the hero's lens frames it. */
+  focus: { x: number; y: number; zoom: number };
 };
 
 export const projects: Project[] = [
   {
     slug: "dormdeal",
+    focus: { x: 0.21, y: 0.37, zoom: 1.1 },
     index: "01",
     title: "DormDeal",
     category: "Campus marketplace",
@@ -47,6 +50,7 @@ export const projects: Project[] = [
   },
   {
     slug: "mindbloom",
+    focus: { x: 0.5, y: 0.4, zoom: 1.25 },
     index: "02",
     title: "MindBloom",
     category: "Student wellbeing platform",
@@ -61,6 +65,7 @@ export const projects: Project[] = [
   },
   {
     slug: "garuda",
+    focus: { x: 0.665, y: 0.4, zoom: 1.2 },
     index: "03",
     title: "Garuda",
     category: "Land operations platform",
@@ -74,6 +79,7 @@ export const projects: Project[] = [
   },
   {
     slug: "meridian",
+    focus: { x: 0.73, y: 0.53, zoom: 1.25 },
     index: "04",
     title: "Meridian",
     category: "Student management system",
@@ -88,6 +94,7 @@ export const projects: Project[] = [
   },
   {
     slug: "cinesearch",
+    focus: { x: 0.3, y: 0.58, zoom: 1.25 },
     index: "05",
     title: "CineSearch",
     category: "Movie discovery",
@@ -101,6 +108,7 @@ export const projects: Project[] = [
   },
   {
     slug: "overclock",
+    focus: { x: 0.49, y: 0.51, zoom: 1.25 },
     index: "06",
     title: "Overclock",
     category: "Browser game",

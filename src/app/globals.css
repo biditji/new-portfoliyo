@@ -41,8 +41,9 @@
   color-scheme: dark;
 }
 
-/* Anything on paper: the manifesto, the contact climax, the footer, the menu. */
-[data-theme="light"] {
+/* Anything on paper: the manifesto, the contact climax, the footer, the menu, study in the static timeline. */
+[data-theme="light"],
+html:not(.motion) .xp__item--education {
   --bg: var(--paper);
   --fg: var(--ink);
   --muted: #5c5c5c;
@@ -406,6 +407,9 @@ html.has-cursor * {
 .cursor[data-state="project"] {
   mix-blend-mode: normal;
 }
+.cursor[data-state="text"] .cursor__ball {
+  border-radius: 0;
+}
 .cursor__ball {
   position: absolute;
   top: 0;
@@ -650,7 +654,8 @@ html.has-cursor * {
 }
 .menu__socials {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 6px 18px;
 }
 
 /* ========================================================================== */
@@ -661,10 +666,6 @@ html.has-cursor * {
   position: relative;
 }
 .opening__stage {
-  /* Resting circle: centre in % of the stage, radius as a fraction of its shorter side. */
-  --cx: 66;
-  --cy: 33;
-  --cr: 0.25;
   position: relative;
   background: var(--ink);
 }
@@ -676,16 +677,85 @@ html.has-cursor * {
   min-height: 100vh;
   min-height: 100svh;
   padding: calc(var(--header) + 1.5vh) var(--margin) clamp(16px, 2.4vh, 30px);
-  overflow: hidden;
+  /* clip, not hidden: the hairlines overshoot, and this must not become a scroller. */
+  overflow: clip;
   color: var(--paper);
 }
 
-/* geometry: crosshair through the circle's centre, and a ring around it */
+.hero__meta {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px var(--gutter);
+}
+.hero__meta-end {
+  display: none;
+}
+
+/* The poster: everything left between the metadata and the foot. */
+.hero__type {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-block: clamp(8px, 1.6vh, 24px) clamp(10px, 2vh, 28px);
+  container-type: size;
+}
+.hero__poster {
+  /*
+   * Ink width and left side bearing per em of each word at its width axis,
+   * measured from the rendered font (letters are inline-blocks, so no kerning).
+   * A size is measure / ink, so a word fills its measure exactly, in CSS, with
+   * no layout shift. Change an axis, its ink and its bearing together.
+   */
+  --wdth-build: 70;
+  --ink-build: 2.112;
+  --lsb-build: 0.052;
+  --ink-digital: 4.628;
+  --lsb-digital: 0.113;
+  --wdth-exp: 70;
+  --ink-exp: 5.045;
+  --lsb-exp: 0.052;
+
+  /* Portrait: all three words run margin to margin below the lens. */
+  --gap: 1.1cqh;
+  --fs-build: calc(100cqw / var(--ink-build));
+  --fs-digital: calc(100cqw / var(--ink-digital));
+  --fs-exp: calc(100cqw / var(--ink-exp));
+  --id-row: calc(var(--fs-l) + var(--fs-label) * 2.6 + 18px);
+  --port: min(
+    66cqw,
+    calc(100cqh - 0.8 * (var(--fs-build) + var(--fs-digital) + var(--fs-exp)) - 2 * var(--gap) - var(--id-row) - 2cqh)
+  );
+
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "port port"
+    "id note"
+    "build build"
+    "digital digital"
+    "exp exp";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto auto auto;
+  height: 100%;
+}
+
+/* The slot: a square the circle, hairlines and ring are all placed from. */
+.hero__port {
+  position: relative;
+  grid-area: port;
+  align-self: center;
+  justify-self: end;
+  width: var(--port);
+  height: var(--port);
+  margin-right: 5cqw;
+}
 .hero__geo {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
+/* Hairlines cross at the slot's centre and overshoot the frame, so they can turn on it. */
 .hero__line {
   position: absolute;
   display: block;
@@ -698,36 +768,44 @@ html.has-cursor * {
   opacity: 0.3;
 }
 .hero__line--x {
-  top: calc(var(--cy) * 1%);
-  right: 0;
-  left: 0;
+  top: calc(50% - 0.5px);
+  right: -130vmax;
+  left: -130vmax;
   height: 1px;
 }
-.hero__line--x > span {
-  transform-origin: left center;
-}
 .hero__line--y {
-  top: 0;
-  bottom: 0;
-  left: calc(var(--cx) * 1%);
+  top: -130vmax;
+  bottom: -130vmax;
+  left: calc(50% - 0.5px);
   width: 1px;
 }
-.hero__line--y > span {
-  transform-origin: center top;
-}
 .hero__ring {
-  --ring: calc(var(--cr) * 430vmin);
   position: absolute;
-  top: calc(var(--cy) * 1% - var(--ring) / 2);
-  left: calc(var(--cx) * 1% - var(--ring) / 2);
-  width: var(--ring);
-  height: var(--ring);
+  inset: -18%;
 }
 .hero__ring-in {
   position: absolute;
   inset: 0;
   border: 1px solid currentColor;
   border-radius: 50%;
+}
+/* One tick per project; the mark steps from tick to tick as the lens cycles. */
+.hero__tick,
+.hero__dial {
+  position: absolute;
+  inset: 0;
+}
+.hero__tick {
+  rotate: calc(var(--i) * 360deg / var(--n));
+}
+.hero__tick::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  height: 9px;
+  background: currentColor;
 }
 .hero__ring-mark {
   position: absolute;
@@ -737,38 +815,85 @@ html.has-cursor * {
   height: 8px;
   background: currentColor;
 }
-
-.hero__meta {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px var(--gutter);
+/* Without motion the circle is a plain disc holding one still. */
+.hero__still {
+  /* The lens's frame overscans the disc by this much (OVERSCAN in hero.ts): keeps the same crop. */
+  --overscan: 1.4;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: max(3px, 0.35vmin) solid var(--paper);
+  border-radius: 50%;
+  background: var(--paper);
 }
-.hero__meta-mid {
+html.motion .hero__still {
   display: none;
 }
-.hero__meta-end {
-  text-align: right;
+/*
+ * A 16:10 still placed so its focus point (--fx, --fy, fractions of the image)
+ * lands on the centre of the box, --zoom times the size that would fill its height.
+ */
+.lens-still {
+  --h: calc(100% * var(--zoom) * var(--overscan, 1));
+  --w: calc(var(--h) * 1.6);
+  position: absolute;
+  top: calc(50% - var(--fy) * var(--h));
+  left: calc(50% - var(--fx) * var(--w));
+  display: block;
+  width: var(--w);
+  height: var(--h);
+}
+/* Printed in ink on paper: the page's two colours, whatever the screenshot's. */
+.lens-still img {
+  filter: grayscale(1) contrast(1.15);
+  mix-blend-mode: multiply;
+  transition: filter 0.9s var(--ease-out);
 }
 
-.hero__type {
-  position: relative;
-  display: flex;
-  flex: 1;
-  align-items: flex-end;
-  margin-block: clamp(10px, 2.5vh, 36px);
+.hero__id {
+  grid-area: id;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 8px;
+  margin-bottom: var(--gap);
 }
-.hero__type-inner {
+.hero__name {
   display: block;
-  width: 100%;
+  font-size: var(--fs-l);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.hero__roles {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+}
+.hero__note {
+  grid-area: note;
+  display: grid;
+  align-content: end;
+  justify-items: end;
+  gap: 1px;
+  margin-bottom: var(--gap);
+  text-align: right;
+}
+.hero__note-line {
+  display: inline-block;
+}
+
+.hero__word {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: max-content;
   font-weight: 760;
   line-height: 0.8;
   letter-spacing: -0.035em;
   text-transform: uppercase;
-}
-.hero__word {
-  display: block;
-  width: max-content;
 }
 .hero__word-in {
   display: block;
@@ -779,39 +904,42 @@ html.has-cursor * {
   transform-origin: 50% 85%;
 }
 .hero__word--build {
-  margin-left: -0.035em;
-  font-size: min(41vw, 26svh);
-  font-variation-settings: "wdth" 70;
+  grid-area: build;
+  margin-left: calc(var(--lsb-build) * -1em);
+  font-size: var(--fs-build);
+  font-variation-settings: "wdth" var(--wdth-build);
 }
 .hero__word--digital {
-  /* Overlaps its neighbours; inside the blended hero layer, overlap knocks out (XOR). */
-  position: relative;
-  z-index: 1;
-  margin-block: -0.16em;
-  margin-left: 9vw;
-  font-size: min(17vw, 12svh);
+  /* Crosses its neighbours on the way out; inside the blended hero layer, overlap knocks out (XOR). */
+  grid-area: digital;
+  margin-top: var(--gap);
+  margin-left: calc(var(--lsb-digital) * -1em);
+  font-size: var(--fs-digital);
   font-weight: 300;
   letter-spacing: -0.02em;
   font-variation-settings: "wdth" 125;
   mix-blend-mode: difference;
 }
 .hero__word--experiences {
-  margin-top: 0.02em;
-  font-size: min(17.4vw, 16svh);
-  font-variation-settings: "wdth" 66;
+  grid-area: exp;
+  margin-top: var(--gap);
+  margin-left: calc(var(--lsb-exp) * -1em);
+  font-size: var(--fs-exp);
+  font-variation-settings: "wdth" var(--wdth-exp);
 }
 
 .hero__foot {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px var(--gutter);
 }
-.hero__id {
-  display: grid;
-  gap: 2px;
-  font-weight: 600;
+.hero__cta {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 4px;
+  white-space: nowrap;
 }
 .hero__cue {
   display: none;
@@ -839,47 +967,125 @@ html.has-cursor * {
     transform: translateY(120%);
   }
 }
-.hero__status {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  text-align: right;
-}
 
-@media (min-width: 768px) {
-  .opening__stage {
-    --cx: 72;
-    --cy: 47;
-    --cr: 0.16;
-  }
-  .hero__meta {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .hero__type {
-    align-items: center;
-  }
-  .hero__meta-mid {
-    display: block;
-    text-align: center;
-  }
-  .hero__word--build {
-    font-size: min(25vw, 36vh);
-  }
-  .hero__word--digital {
-    margin-block: -0.3em -0.2em;
-    margin-left: 30vw;
-    font-size: min(11.5vw, 17vh);
-  }
-  .hero__word--experiences {
-    margin-top: -0.02em;
-    font-size: min(18vw, 26vh);
-  }
+/* Landscape: the lens sits in BUILD's row, three spines at columns 1, 4 and the lens's axis. */
+@media (orientation: landscape) {
+  .hero__meta,
   .hero__foot {
-    grid-template-columns: 1fr auto 1fr;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  .hero__meta > li:first-child {
+    grid-column: 1 / 4;
+  }
+  .hero__meta-end {
+    display: block;
+    grid-column: 4 / 9;
+  }
+  .hero__foot > :first-child {
+    grid-column: 1 / 4;
   }
   .hero__cue {
     display: inline-flex;
-    justify-self: center;
+    grid-column: 4 / 7;
+    justify-self: start;
+  }
+  .hero__foot-end {
+    grid-column: 9 / -1;
+    justify-self: end;
+  }
+
+  .hero__poster {
+    --gap: 1.6cqh;
+    --fs-exp: min(calc(100cqw / var(--ink-exp)), 50cqh);
+    --fs-digital: min(calc(46cqw / var(--ink-digital)), 17cqh);
+    --id-row: calc(var(--fs-l) + var(--fs-label) * 2.6 + 10px);
+    --row-2: max(calc(0.8 * var(--fs-digital)), var(--id-row));
+    --row: calc(100cqh - 0.8 * var(--fs-exp) - var(--row-2) - 2 * var(--gap));
+    --fs-build: min(calc(70cqw / var(--ink-build)), calc(var(--row) / 0.8));
+    --port: min(var(--row), calc(100cqw - var(--fs-build) * var(--ink-build) - 3cqw));
+
+    grid-template-areas: none;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: var(--row) calc(var(--row-2) + var(--gap)) auto;
+    column-gap: var(--gutter);
+  }
+  .hero__port {
+    grid-area: 1 / 1 / 2 / -1;
+    margin-right: 0;
+  }
+  .hero__word--build {
+    grid-area: 1 / 1 / 2 / -1;
+    align-self: end;
+  }
+  .hero__id {
+    grid-area: 2 / 1 / 3 / 4;
+    margin-bottom: 0;
+    padding-top: var(--gap);
+  }
+  .hero__word--digital {
+    grid-area: 2 / 4 / 3 / -1;
+    align-self: end;
+  }
+  /* The caption hangs off the lens's vertical hairline. */
+  .hero__note {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: end;
+    margin-right: calc(var(--port) / 2 + 12px);
+    margin-bottom: 0;
+    padding-top: var(--gap);
+  }
+  .hero__word--experiences {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+}
+/*
+ * Wider frames have less height to give the type, so the width axis opens instead:
+ * BUILD closes the gap to the lens, EXPERIENCES stays on its measure.
+ */
+@media (orientation: landscape) and (min-aspect-ratio: 17/10) {
+  .hero__poster {
+    --wdth-build: 84;
+    --ink-build: 2.49;
+    --lsb-build: 0.063;
+  }
+}
+@media (orientation: landscape) and (min-aspect-ratio: 37/20) {
+  .hero__poster {
+    --wdth-build: 100;
+    --ink-build: 2.922;
+    --lsb-build: 0.075;
+  }
+}
+@media (orientation: landscape) and (min-aspect-ratio: 19/10) {
+  .hero__poster {
+    --wdth-exp: 84;
+    --ink-exp: 5.95;
+    --lsb-exp: 0.065;
+  }
+}
+@media (orientation: landscape) and (min-aspect-ratio: 23/10) {
+  .hero__poster {
+    --wdth-build: 112;
+    --ink-build: 3.263;
+    --lsb-build: 0.08;
+    --wdth-exp: 100;
+    --ink-exp: 6.99;
+    --lsb-exp: 0.075;
+  }
+}
+/* Landscape phones: the name alone holds the row, the details wait for a taller frame. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hero__poster {
+    --id-row: var(--fs-l);
+  }
+  .hero__roles,
+  .hero__note > :last-child {
+    display: none;
+  }
+  .hero__id {
+    gap: 0;
   }
 }
 
@@ -931,6 +1137,36 @@ html.has-cursor * {
   }
   .opening__statement-b {
     padding-left: 33vw;
+  }
+}
+
+/* The work, seen through the circle. Motion only: the reveal is clipped to the disc there. */
+.opening__lens {
+  display: none;
+}
+html.motion .opening__lens {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+}
+.opening__frame {
+  position: absolute;
+  display: block;
+  isolation: isolate;
+}
+.opening__shot {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--paper);
+}
+/* Same idea as the reel: media waits in monochrome, colour floods in when it has your attention. */
+@media (hover: hover) {
+  .opening__frame:hover img {
+    filter: grayscale(0) contrast(1);
   }
 }
 
@@ -1278,12 +1514,14 @@ html.motion .reel__hud {
   mix-blend-mode: difference;
   pointer-events: none;
 }
-.reel__progress {
+.reel__progress,
+.skills__progress {
   flex: 1;
   height: 1px;
   background: rgb(255 255 255 / 0.25);
 }
-.reel__progress > span {
+.reel__progress > span,
+.skills__progress > span {
   display: block;
   height: 100%;
   background: #fff;
@@ -1548,110 +1786,368 @@ html.motion .reel__hud {
 /* ========================================================================== */
 
 .xp {
+  /*
+   * Ink width and left side bearing per em of the four tabular digits at this
+   * width and weight, measured from the rendered font. A size is measure / ink,
+   * as in the hero, so the year fills its measure exactly, in CSS.
+   */
+  --ink-year: 2.54;
+  --lsb-year: 0.055;
+  /* The same at wdth 70: the title, and the longest word in any role (DEVELOPMENT). */
+  --ink-title: 4.62;
+  --ink-word: 5.5;
+
+  --xp-hud: 30px;
+  --xp-gap: clamp(8px, 1.4vh, 18px);
+  /* The ruler below the hairline: its ticks and their labels. */
+  --xp-rule: clamp(30px, 4vh, 44px);
+  --xp-foot: clamp(16px, 3.5vh, 40px);
+  --xp-measure: calc(100cqw - 2 * var(--margin));
+  --xp-year: min(calc(var(--xp-measure) / var(--ink-year)), 78cqh);
+  /* Portrait: roles wrap by word, so the longest word sets the size. */
+  --xp-role: min(calc(var(--xp-measure) / var(--ink-word)), 12cqh);
+  /* The hairline, from the top of the frame: under the digits' baseline. */
+  --xp-line: max(calc(var(--xp-year) * 0.745 + var(--xp-gap)), 33cqh);
   position: relative;
-  padding-block: clamp(80px, 12vh, 160px);
 }
-.xp__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding-inline: var(--margin);
+@media (orientation: landscape) {
+  .xp {
+    --xp-role: min(10.7cqw, 19cqh);
+  }
 }
-.xp__vert {
+/* A phone on its side: the year gives up height so the role and facts both fit. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .xp {
+    --xp-rule: 26px;
+    --xp-year: min(calc(var(--xp-measure) / var(--ink-year)), 52cqh);
+  }
+}
+
+/* static composition (no motion / no JS): label, title, ruler, list */
+.xp__stage {
   position: relative;
-  display: block;
-  width: max-content;
-  margin-bottom: clamp(20px, 4vh, 40px);
-  font-size: min(16.5vw, 130px);
-  font-weight: 760;
-  line-height: 0.8;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-  font-variation-settings: "wdth" 68;
+  padding-top: clamp(80px, 12vh, 160px);
 }
-.xp__vert-text {
-  display: block;
-}
-.xp__vert-fill {
-  position: absolute;
-  inset: 0;
-}
-.xp__head {
+.xp__hud {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: clamp(14px, 3vh, 28px);
+  margin-bottom: clamp(24px, 5vh, 64px);
+  padding-inline: var(--margin);
+}
+.xp__step,
+.xp__dial,
+.xp__rail,
+.xp__lens {
+  display: none;
+}
+.xp__frame {
+  container-type: inline-size;
+}
+.xp__title,
+.xp__role {
+  font-weight: 760;
+  /* A little more than the site's 0.8: a comma has to clear the line below it. */
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.xp__title {
+  padding-inline: var(--margin);
+  font-size: min(calc(var(--xp-measure) / var(--ink-title)), 38vh);
+}
+/*
+ * Letters this size: the bearing would read as an indent. Masked on y only, so it
+ * isn't cut, and with no top padding, so a role never shows through the ruler's labels.
+ */
+.xp__mask {
+  margin-top: 0;
+  padding-top: 0;
+  overflow: visible clip;
+}
+.xp__line {
+  /* The bearing grows with the width axis (bearing() in animations/experience.ts). */
+  margin-left: calc(-0.052em - (var(--wdth, 70) - 70) * 0.00077em);
+  word-spacing: 0.08em;
+  font-variation-settings: "wdth" var(--wdth, 70);
+}
+.xp__title .xp__line {
+  width: max-content;
+}
+.xp__facts--intro {
+  margin-top: clamp(16px, 2.4vw, 32px);
+  padding-inline: var(--margin);
+}
+.xp__intro {
+  max-width: 38ch;
+}
+
+/* The ruler: one tick per year, the years with an entry drawn taller. */
+.xp__axis {
+  position: relative;
+  height: var(--xp-rule);
+  margin: clamp(32px, 6vh, 72px) var(--margin) 0;
+}
+.xp__axis-line {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--fg);
+  transform-origin: left center;
+}
+.xp__tick {
+  position: absolute;
+  top: 0;
+  left: calc(var(--at) * 100%);
+  width: 1px;
+  height: 5px;
+  background: var(--muted);
+}
+.xp__tick--stop {
+  height: 9px;
+  background: var(--fg);
+}
+.xp__tick-label {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  color: var(--muted);
+  transition: color 0.5s var(--ease-out);
+}
+.xp__tick:last-child .xp__tick-label {
+  right: 0;
+  left: auto;
+}
+html:not(.motion) .xp__tick--stop .xp__tick-label,
+.xp__tick.is-active .xp__tick-label {
+  color: var(--fg);
+}
+/* Phones have no room to hang labels off their ticks: centre them, ends flush with the line. */
+@media (max-width: 767.98px) {
+  .xp__tick-label {
+    transform: translateX(-50%);
+  }
+  .xp__rail + .xp__tick .xp__tick-label,
+  .xp__tick:last-child .xp__tick-label {
+    transform: none;
+  }
+}
+
+.xp__list {
+  display: grid;
+  margin-top: clamp(24px, 4vh, 48px);
 }
 .xp__item {
   position: relative;
   display: grid;
-  gap: 14px;
-  padding-block: clamp(22px, 4vh, 48px);
-}
-.xp__rule {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 1px;
-  background: var(--line);
+  gap: clamp(14px, 2vh, 24px);
+  padding: clamp(28px, 6vh, 72px) var(--margin);
+  border-top: 1px solid var(--line);
 }
 .xp__year {
+  margin-left: calc(var(--lsb-year) * -1em);
   font-size: clamp(72px, 12vw, 200px);
   font-weight: 300;
   line-height: 0.8;
   letter-spacing: -0.05em;
   font-variation-settings: "wdth" 125;
 }
-.xp__year-in {
-  display: inline-block;
-  transform-origin: 0% 100%;
+.xp__role {
+  font-size: min(calc(var(--xp-measure) / var(--ink-word)), 10rem);
+  text-wrap: balance;
 }
-.xp__body {
+.xp__facts {
   display: grid;
-  align-content: start;
-  gap: 6px;
+  gap: 14px;
 }
 .xp__kind {
-  display: flex;
-  gap: 1.2em;
+  display: grid;
+  align-content: start;
+  gap: 8px;
 }
-.xp__role {
-  margin-top: 6px;
+.xp__glyph {
+  width: 0.62em;
+  height: 0.62em;
+  margin: 0 0.6em 0 0.9em;
+  vertical-align: 0.02em;
+}
+.xp__org {
   font-size: var(--fs-l);
   font-weight: 650;
   line-height: 1;
   letter-spacing: -0.03em;
   text-transform: uppercase;
   text-wrap: balance;
+  font-variation-settings: "wdth" 84;
 }
-.xp__org {
-  font-weight: 500;
-}
-.xp__summary {
-  max-width: 46ch;
+.xp__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 1.2em;
   margin-top: 8px;
 }
-.xp__now {
-  margin-top: 10px;
+.xp__summary {
+  max-width: 52ch;
 }
-@media (min-width: 768px) {
-  .xp__item {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+/* Three spines, as in the hero: columns 1, 4 and 8. */
+@media (orientation: landscape), (min-width: 1024px) {
+  .xp__facts {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--gutter);
   }
-}
-@media (min-width: 1024px) {
-  .xp__grid {
-    grid-template-columns: minmax(0, 14vw) minmax(0, 1fr);
-    column-gap: var(--gutter);
+  .xp__kind {
+    grid-column: 1 / 4;
   }
-  .xp__vert {
-    position: sticky;
-    top: calc(var(--header) + 2vh);
-    margin: 0;
-    font-size: min(13vw, 15vh);
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
+  .xp__who {
+    grid-column: 4 / 8;
+  }
+  .xp__summary,
+  .xp__intro {
+    grid-column: 8 / -1;
+  }
+}
+
+/* motion: one sticky frame, the type either side of the hairline */
+/* Scroll length: arrive + hold + tail + one step per entry (DIAL in animations/experience.ts). */
+html.motion .xp {
+  height: calc((var(--count) * 72 + 150) * 1vh);
+  height: calc((var(--count) * 72 + 150) * 1svh);
+}
+html.motion .xp__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+html.motion .xp__hud {
+  position: absolute;
+  top: var(--header);
+  right: var(--margin);
+  left: var(--margin);
+  margin: 0;
+  padding: 0;
+}
+html.motion .xp__range {
+  display: none;
+}
+html.motion .xp__step {
+  display: block;
+}
+html.motion .xp__frame {
+  position: absolute;
+  inset: calc(var(--header) + var(--xp-hud)) 0 0;
+  overflow: hidden;
+  container-type: size;
+}
+html.motion .xp__dial {
+  position: absolute;
+  /* Measured to the digits' baseline: the cell runs a little below it. */
+  bottom: calc(100% - var(--xp-line) + var(--xp-gap) - var(--xp-year) * 0.055);
+  left: calc(var(--margin) - var(--xp-year) * var(--lsb-year));
+  display: flex;
+  font-size: var(--xp-year);
+  font-weight: 300;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  font-variation-settings: "wdth" 125;
+}
+.xp__digit {
+  display: block;
+  height: 0.8em;
+  /* The digits roll behind the hairline: their window stops on it, not on the cell's foot. */
+  clip-path: inset(0 -0.1em max(0px, calc(0.055em - var(--xp-gap))) -0.1em);
+}
+.xp__digit-in,
+.xp__strip,
+.xp__strip > span {
+  display: block;
+}
+.xp__strip > span {
+  height: 0.8em;
+}
+html.motion .xp__axis {
+  position: absolute;
+  top: var(--xp-line);
+  right: var(--margin);
+  left: var(--margin);
+  margin: 0;
+}
+html.motion .xp__rail {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+.xp__mark {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  display: block;
+  width: 9px;
+  height: 9px;
+  background: var(--fg);
+}
+html.motion .xp__title,
+html.motion .xp__role {
+  position: absolute;
+  top: calc(var(--xp-line) + var(--xp-rule));
+  right: var(--margin);
+  left: var(--margin);
+  padding: 0;
+  font-size: var(--xp-role);
+}
+html.motion .xp__facts {
+  position: absolute;
+  right: var(--margin);
+  bottom: var(--xp-foot);
+  left: var(--margin);
+  margin: 0;
+  padding: 0;
+}
+html.motion .xp__intro {
+  max-width: none;
+}
+html.motion .xp__list {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+}
+html.motion .xp__item {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+}
+/* The dial shows the year; the entry keeps it as text for assistive tech. */
+html.motion .xp__year {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+html.motion .xp__lens {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--paper);
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+@media (orientation: landscape) {
+  html.motion .xp__line {
+    width: max-content;
+    white-space: nowrap;
+  }
+  /* Room for a two-line organisation in every frame, so the three spines never jump. */
+  html.motion .xp__facts {
+    min-height: calc(var(--fs-l) * 2 + var(--fs-label) * 1.3 + 8px);
   }
 }
 
@@ -1660,100 +2156,253 @@ html.motion .reel__hud {
 /* ========================================================================== */
 
 .skills {
+  /* The hairline, as a percentage of the frame's height. */
+  --cy: 44;
+  --skills-gap: clamp(8px, 1.4vh, 18px);
+  /* The HUD and its gap; everything a row needs besides its tools. */
+  --skills-hud: 30px;
+  --skills-row: clamp(42px, 6vh, 64px);
+  /* Title sizes. */
+  --skills-a: min(15.5vw, 17svh);
+  --skills-b: min(33vw, 54svh);
+  /* One line of tools: as large as both the frame's width and height allow. */
+  --skills-width: 13vw;
+  --skills-lines: var(--tools);
+  --skills-fit: calc(
+    (100svh - var(--header) - var(--skills-hud) - var(--count) * var(--skills-row)) / var(--skills-lines) / 0.92
+  );
+  --skills-fs: min(var(--skills-width), var(--skills-fit));
   position: relative;
-  padding-block: clamp(80px, 12vh, 160px) clamp(72px, 12vh, 160px);
-  overflow-x: clip;
 }
-.skills__head {
-  row-gap: 12px;
-  margin-bottom: clamp(28px, 6vh, 72px);
+@media (min-width: 768px) {
+  .skills {
+    --cy: 36;
+    --skills-a: min(11.5vw, 17svh);
+  }
 }
-.skills__field {
+/* Width is the limit in landscape, height in portrait: lines of tools vs one tall list. */
+@media (orientation: landscape) {
+  .skills {
+    --skills-row: clamp(40px, 7.2vh, 64px);
+    --skills-width: 6.6vw;
+    --skills-lines: var(--lines);
+  }
+}
+
+/* static composition (no motion / no JS): label, title, intro, index */
+.skills__stage {
   position: relative;
-  isolation: isolate;
-  padding-block: clamp(20px, 6vh, 80px);
+  padding-block: clamp(80px, 12vh, 160px);
+}
+.skills__hud {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: clamp(24px, 5vh, 64px);
+  padding-inline: var(--margin);
+}
+.skills__progress,
+.skills__step,
+.skills__bar {
+  display: none;
+}
+.skills__title {
+  display: grid;
+  padding-inline: var(--margin);
+  font-weight: 760;
+  line-height: 0.8;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.skills__title-a {
+  display: block;
+  width: max-content;
+  margin-left: -0.063em;
+  font-size: var(--skills-a);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  font-variation-settings: "wdth" 125;
+}
+.skills__title-b {
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+  margin-top: 0.02em;
+  font-size: var(--skills-b);
+  font-variation-settings: "wdth" 68;
+}
+.skills__total {
+  display: inline-block;
+  margin-top: 1.2em;
+  margin-left: 0.8em;
+  transform-origin: left center;
+}
+.skills__intro {
+  max-width: 38ch;
+  margin-top: clamp(16px, 2.4vw, 32px);
+  padding-inline: var(--margin);
 }
 .skills__rows {
   display: grid;
+  margin-top: clamp(40px, 8vh, 96px);
 }
 .skills__row {
-  position: relative;
-  padding-block: clamp(4px, 1.2vh, 14px);
-}
-.skills__row--1 {
-  rotate: -3deg;
-}
-.skills__row--2 {
-  rotate: 2.2deg;
-}
-.skills__row--3 {
-  rotate: -1.4deg;
-}
-.skills__label {
-  position: relative;
-  z-index: 1;
-  padding-inline: var(--margin);
-  margin-bottom: 2px;
-  color: var(--muted);
-}
-.skills__track {
   display: flex;
-  width: max-content;
-  white-space: nowrap;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(6px, 1.6vh, 18px);
+  margin-inline: var(--margin);
+  padding-block: clamp(6px, 1.2vh, 14px);
+  border-top: 1px solid var(--line);
 }
-.skills__items {
+.skills__row-head {
   display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.skills__tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  font-size: clamp(58px, 10.5vw, 200px);
+  font-size: var(--skills-fs);
   font-weight: 760;
-  line-height: 0.95;
+  line-height: 0.92;
   letter-spacing: -0.035em;
   text-transform: uppercase;
-  font-variation-settings: "wdth" 76;
+  white-space: nowrap;
+  font-variation-settings: "wdth" 70;
 }
-.skills__row:nth-child(even) .skills__items {
-  font-weight: 300;
-  font-variation-settings: "wdth" 125;
+/* Portrait: one tool per line, its glyph flush with the far margin. */
+.skills__line {
+  display: contents;
 }
-.skills__item {
-  display: flex;
-  align-items: center;
+.skills__glyph {
+  margin-inline: 0.2em 0;
+  transition: opacity 0.5s var(--ease-out);
 }
 .skills__word {
+  display: block;
+  width: max-content;
+  /* Optical: the side bearing of a letter this size would read as an indent. */
+  margin-left: -0.025em;
   font-variation-settings: inherit;
-  transition: font-variation-settings 0.7s var(--ease-out);
+  transition:
+    font-variation-settings 0.7s var(--ease-out),
+    opacity 0.5s var(--ease-out);
 }
 @media (hover: hover) {
-  .skills__row:nth-child(odd) .skills__word:hover {
-    font-variation-settings: "wdth" 125;
+  .skills__word:hover {
+    font-variation-settings: "wdth" 84;
   }
-  .skills__row:nth-child(even) .skills__word:hover {
-    font-variation-settings: "wdth" 62;
+  .skills__rows:has(.skills__word:hover) :is(.skills__word:not(:hover), .skills__glyph) {
+    opacity: 0.28;
   }
 }
-.skills__lens {
+/* Landscape: each line runs margin to margin, the glyphs float in the slack. */
+@media (orientation: landscape) {
+  .skills__tools {
+    display: block;
+  }
+  .skills__line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .skills__glyph {
+    margin-inline: 0.2em;
+  }
+  .skills__glyph:last-child {
+    display: none;
+  }
+}
+
+/* motion: one sticky frame, the title on a hairline, the index at rest behind it */
+/* Scroll length: arrive + tail + one step per group (STACK in animations/scenes.ts). */
+html.motion .skills {
+  height: calc((var(--count) * 62 + 140) * 1vh);
+  height: calc((var(--count) * 62 + 140) * 1svh);
+}
+html.motion .skills__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+html.motion .skills__hud {
   position: absolute;
-  top: calc(50% - 22vmin);
-  left: calc(50% - 22vmin);
-  z-index: 3;
-  width: 44vmin;
-  height: 44vmin;
-  border-radius: 50%;
+  top: var(--header);
+  right: var(--margin);
+  left: var(--margin);
+  margin: 0;
+  padding: 0;
+}
+html.motion .skills__progress {
+  display: block;
+}
+html.motion .skills__step {
+  display: block;
+  margin-left: auto;
+}
+html.motion .skills__frame {
+  position: absolute;
+  inset: calc(var(--header) + var(--skills-hud)) 0 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+html.motion .skills__title {
+  display: block;
+  padding: 0;
+}
+html.motion .skills__title-a {
+  position: absolute;
+  bottom: calc(100% - var(--cy) * 1% + var(--skills-gap));
+  left: var(--margin);
+}
+html.motion .skills__title-b {
+  position: absolute;
+  top: calc(var(--cy) * 1% + var(--skills-gap));
+  right: var(--margin);
+  margin: 0;
+}
+html.motion .skills__intro {
+  position: absolute;
+  right: var(--margin);
+  /* Phone: above the title's first word. Larger frames: beside it (below). */
+  bottom: calc(100% - var(--cy) * 1% + var(--skills-gap) * 2 + var(--skills-a) * 0.8);
+  left: var(--margin);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 768px) {
+  html.motion .skills__intro {
+    bottom: calc(100% - var(--cy) * 1% + var(--skills-gap));
+    left: auto;
+    width: min(26vw, 38ch);
+  }
+}
+html.motion .skills__rows {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+html.motion .skills__row {
+  flex: 1 1 auto;
+}
+html.motion .skills__bar {
+  position: absolute;
+  inset: 0;
+  display: block;
   background: var(--paper);
   mix-blend-mode: difference;
   pointer-events: none;
-}
-/* Without motion the bands do not travel, so they wrap instead. */
-html:not(.motion) .skills__track {
-  width: auto;
-  padding-inline: var(--margin);
-  white-space: normal;
-}
-html:not(.motion) .skills__items {
-  flex-wrap: wrap;
-}
-html:not(.motion) .skills__items[aria-hidden="true"] {
-  display: none;
+  transform: scaleY(0);
+  transform-origin: left top;
 }
 
 /* ========================================================================== */
@@ -1889,10 +2538,31 @@ html:not(.motion) .skills__items[aria-hidden="true"] {
 .contact__cta:focus-visible {
   outline-offset: 6px;
 }
+/* Phones: email across, the short links in pairs, so the block stays three rows
+   tall and clear of the headline. Tablets: three columns. Desktop: one row. */
 .contact__links {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px var(--gutter);
+}
+.contact__link-item--email {
+  grid-column: 1 / -1;
+}
+@media (min-width: 768px) {
+  .contact__links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .contact__link-item--email {
+    grid-column: auto;
+  }
+}
+@media (min-width: 1024px) {
+  /* The email keeps room for its Copy button; the other links share the rest. */
+  .contact__links {
+    grid-template-columns: minmax(0, 1.6fr);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
 }
 .contact__link-item {
   display: flex;
@@ -1984,6 +2654,434 @@ html.motion .contact__bottom {
   right: var(--margin);
   bottom: clamp(18px, 3.5vh, 40px);
   left: var(--margin);
+}
+
+/* ========================================================================== */
+/* Message (full screen, opens as a circle out of the Get in touch arrow)     */
+/* ========================================================================== */
+
+/* Above the header (80): it covers the page entirely and brings its own bar. */
+.message {
+  --message-a: 16vw;
+  --message-b: 34vw;
+  --message-fs: clamp(1.05rem, 1.6vw, 1.75rem);
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--bg);
+  color: var(--fg);
+}
+html.message-open {
+  overflow: hidden;
+}
+.message__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  color: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+.message__bar :is(a, button, .magnetic) {
+  pointer-events: auto;
+}
+.message__hint {
+  display: none;
+  opacity: 0.6;
+}
+.message__close .menu-toggle__shape {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+.message__close[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.message__compose,
+.message__done {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--header) + 1.5vh) var(--margin) clamp(18px, 3.5vh, 40px);
+}
+.message__done {
+  z-index: 2;
+  visibility: hidden;
+  row-gap: clamp(20px, 4vh, 48px);
+}
+
+.message__geo {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.message__ring {
+  position: absolute;
+  top: 8vmin;
+  right: -26vmin;
+  width: 68vmin;
+  height: 68vmin;
+  border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent);
+  border-radius: 50%;
+}
+/* Every required field is filled: the mark takes the signal colour. */
+.message__ring[data-ready="true"] .hero__ring-mark {
+  background: var(--accent);
+}
+.message__done .message__ring::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  background: var(--fg);
+}
+
+.message__form {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  gap: clamp(14px, 2.4vh, 28px);
+}
+.message__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 3vh, 40px) var(--gutter);
+}
+.message__lead {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(14px, 3vh, 40px);
+}
+
+.message__title {
+  display: grid;
+  font-weight: 760;
+  line-height: 0.8;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+/* Letters this size: the bearing would read as an indent. Masked on y only, so it isn't cut. */
+.message__mask {
+  overflow: visible clip;
+}
+.message__word {
+  display: block;
+  width: max-content;
+  font-variation-settings: "wdth" var(--wdth);
+}
+.message__title-a {
+  --wdth: 125;
+  margin-left: -0.063em;
+  font-size: var(--message-a);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+.message__title-b {
+  --wdth: 68;
+  margin-top: 0.02em;
+  margin-left: -0.05em;
+  font-size: var(--message-b);
+}
+
+.message__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+}
+.message__field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.8vh, 10px);
+  min-width: 0;
+  padding-block: clamp(10px, 1.8vh, 20px) clamp(8px, 1.2vh, 14px);
+}
+.message__field--message {
+  min-height: clamp(140px, 24vh, 300px);
+}
+.message__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75em;
+}
+.message__label {
+  color: var(--muted);
+  transition: color 0.4s var(--ease-out);
+}
+.message__field:focus-within .message__label,
+.message__field[data-invalid] .message__label {
+  color: var(--fg);
+}
+.message__index {
+  margin-right: 0.75em;
+}
+.message__count {
+  margin-left: auto;
+  color: var(--muted);
+}
+/* No error colour in this palette: a flag in inverted ink, clipped in like the CTA's fill. */
+.message__error {
+  margin-left: auto;
+  padding: 1px 6px;
+  background: var(--fg);
+  color: var(--bg);
+  animation: message-flag 0.5s var(--ease-io);
+}
+.message__error + .message__count {
+  margin-left: 0;
+}
+@keyframes message-flag {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.message__input {
+  display: block;
+  width: 100%;
+  padding-block: 2px;
+  background: transparent;
+  color: var(--fg);
+  caret-color: var(--accent);
+  font-size: var(--message-fs);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+}
+.message__input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+/* The hairline drawing in below is the focus indicator. */
+.message__input:focus-visible {
+  outline: none;
+}
+.message__input:-webkit-autofill {
+  -webkit-text-fill-color: var(--fg);
+  caret-color: var(--accent);
+  transition: background-color 99999s;
+}
+.message__input--area {
+  flex: 1 1 auto;
+  min-height: 3.6em;
+  resize: none;
+}
+.message__rule {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--line);
+}
+.message__rule::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.6s var(--ease-io);
+}
+.message__field:focus-within .message__rule::after,
+.message__field[data-invalid] .message__rule::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.message__topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px clamp(14px, 1.8vw, 28px);
+}
+.message__topic {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding-block: 2px;
+  color: var(--muted);
+  font-size: var(--message-fs);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  transition: color 0.4s var(--ease-out);
+}
+.message__topic input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+}
+.message__topic .glyph {
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline: 0 0.45em;
+  transform: scale(0.6);
+  transition:
+    transform 0.5s var(--ease-io),
+    color 0.4s var(--ease-out);
+}
+.message__topic:has(input:checked) {
+  color: var(--fg);
+}
+.message__topic:has(input:checked) .glyph {
+  color: var(--accent);
+  transform: scale(1);
+}
+.message__topic:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .message__topic:hover {
+    color: var(--fg);
+  }
+}
+
+/* Filled by bots only. */
+.message__trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.message__actions {
+  display: grid;
+  gap: clamp(8px, 1.4vh, 14px);
+}
+.message__failure:empty {
+  display: none;
+}
+.message__failure-link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.message__send {
+  width: 100%;
+  text-align: left;
+}
+/* Sending: the hover fill holds, and the arrow runs through a mask like the hero's scroll cue. */
+.message__send[aria-busy="true"] {
+  color: var(--bg);
+}
+.message__send[aria-busy="true"] .contact__cta-fill {
+  clip-path: inset(0 0 0 0);
+}
+.message__arrow {
+  display: inline-block;
+}
+.message__send[aria-busy="true"] .message__arrow {
+  overflow: hidden;
+}
+.message__send[aria-busy="true"] .contact__cta-arrow {
+  transform: none;
+  animation: message-arrow 1.2s var(--ease-io) infinite;
+}
+@keyframes message-arrow {
+  0% {
+    transform: translateX(-120%);
+  }
+  35%,
+  65% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+.message__foot {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px 24px;
+  padding-top: clamp(12px, 1.8vh, 18px);
+}
+
+.message__done-main {
+  position: relative;
+  align-self: center;
+  display: grid;
+  gap: clamp(16px, 3.4vh, 40px);
+}
+.message__done {
+  --message-a: min(16vw, 13svh);
+  --message-b: min(38vw, 30svh);
+}
+.message__note {
+  max-width: 34ch;
+  font-size: var(--fs-l);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.message__done-actions {
+  position: relative;
+  display: grid;
+  align-self: end;
+}
+
+/* Two columns, on the system's spines: the title from column 1, the form from column 7. */
+@media (orientation: landscape), (min-width: 1024px) {
+  .message {
+    --message-a: min(10.2vw, 17svh);
+    --message-b: min(21.5vw, 36svh);
+  }
+  .message__main {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .message__lead {
+    grid-column: 1 / 7;
+  }
+  .message__fields {
+    grid-column: 7 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--gutter);
+  }
+  .message__field--wide {
+    grid-column: 1 / -1;
+  }
+  .message__ring {
+    top: calc(50% - 38vmin);
+    right: auto;
+    left: calc(25% - 38vmin);
+    width: 76vmin;
+    height: 76vmin;
+  }
+  .message__done {
+    --message-a: min(13vw, 20svh);
+    --message-b: min(30vw, 38svh);
+  }
+  .message__done .message__ring {
+    right: -12vmin;
+    left: auto;
+  }
+  .message__note {
+    margin-left: calc((100% + var(--gutter)) * 7 / 12);
+  }
+}
+@media (min-width: 1024px) and (hover: hover) {
+  .message__hint {
+    display: block;
+  }
 }
 
 /* ========================================================================== */

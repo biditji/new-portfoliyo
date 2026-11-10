@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { getLenis } from "@/lib/lenis";
-import { $$ } from "@/lib/dom";
+import { $$, setInert } from "@/lib/dom";
 import { MQ, matches } from "@/lib/media";
-import { mailto, site, type SocialLink } from "@/data/site";
+import { mailto, site } from "@/data/site";
 import { projects } from "@/data/projects";
 import { createMenuMotion } from "@/animations/menu";
 import LocalTime from "./LocalTime";
@@ -23,16 +23,9 @@ const LINKS: NavLink[] = [
   { id: "contact", label: "Contact", quick: true },
 ];
 
-const SOCIALS: SocialLink[] = [...site.socials, ...(site.linkedin ? [site.linkedin] : [])];
-
 /** While the menu is open the page behind it is inert (no focus, hidden from AT). */
 function setPageInert(inert: boolean) {
-  ["main", "site-footer"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (inert) el.setAttribute("inert", "");
-    else el.removeAttribute("inert");
-  });
+  setInert("#main, #site-footer", inert);
 }
 
 export default function Navigation() {
@@ -157,6 +150,16 @@ export default function Navigation() {
                     </Magnetic>
                   </li>
                 ))}
+                <li>
+                  <Magnetic strength={0.25}>
+                    <a href={site.resume.href} download={site.resume.fileName} className="nav-link t-label">
+                      <RollText>Résumé</RollText>
+                      <span aria-hidden="true">↓</span>
+                      <span className="sr-only"> (PDF download)</span>
+                      <span className="nav-line" aria-hidden="true" />
+                    </a>
+                  </Magnetic>
+                </li>
               </ul>
             </nav>
 
@@ -214,7 +217,7 @@ export default function Navigation() {
             </span>
           </span>
           <span className="menu__socials">
-            {SOCIALS.map((link) => (
+            {site.socials.map((link) => (
               <span key={link.label} className="mask-inline">
                 <span data-menu-foot>
                   <a href={link.href} target="_blank" rel="noopener noreferrer" className="u-link">
@@ -225,6 +228,15 @@ export default function Navigation() {
                 </span>
               </span>
             ))}
+            <span className="mask-inline">
+              <span data-menu-foot>
+                <a href={site.resume.href} download={site.resume.fileName} className="u-link">
+                  Résumé
+                  <span aria-hidden="true"> ↓</span>
+                  <span className="sr-only"> (PDF download)</span>
+                </a>
+              </span>
+            </span>
           </span>
           <span className="mask-inline">
             <span data-menu-foot>

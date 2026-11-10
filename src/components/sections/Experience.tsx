@@ -1,107 +1,151 @@
 "use client";
 
-import { useRef } from "react";
-import { gsap } from "@/lib/gsap";
+import { useRef, type CSSProperties } from "react";
 import { $$ } from "@/lib/dom";
 import { timeline } from "@/data/experience";
 import { useMotion, type MotionSetup } from "@/hooks/useMotion";
 import { fadeIn, riseIn } from "@/animations/textReveal";
+import { createDial } from "@/animations/experience";
+
+const DIGITS = Array.from("0123456789");
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/* The axis is a real calendar: one tick per year, entries or not, so gaps read as gaps. */
+const entryYears = timeline.map((entry) => Number(entry.year));
+const firstYear = Math.min(...entryYears);
+const lastYear = Math.max(...entryYears);
+const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
+const positionOf = (year: number) => (year - firstYear) / (lastYear - firstYear || 1);
 
 const setupExperience: MotionSetup = (el, c) => {
-  if (!c.motion) return fadeIn($$(el, "[data-rise], [data-xp-item]"));
+  if (!c.motion) return fadeIn($$(el, "[data-rise], [data-xp-fade]"));
   riseIn($$(el, "[data-rise]"), el);
-
-  // The vertical title fills with solid ink as the list is read: a progress
-  // bar made of typography (clip-path on the solid copy).
-  const fill = el.querySelector("[data-xp-fill]");
-  const list = el.querySelector("[data-xp-list]");
-  if (fill && list) {
-    gsap.fromTo(
-      fill,
-      { clipPath: "inset(0% 0% 100% 0%)" },
-      { clipPath: "inset(0% 0% 0% 0%)", ease: "none", scrollTrigger: { trigger: list, start: "top 70%", end: "bottom 60%", scrub: 0.4 } }
-    );
-  }
-
-  $$(el, "[data-xp-item]").forEach((item) => {
-    const year = item.querySelector("[data-xp-year]");
-    const rule = item.querySelector("[data-xp-rule]");
-    const body = item.querySelector("[data-xp-body]");
-    // Years swing up from vertical (-90°) to rest: rotation used as tension.
-    if (year) {
-      gsap.fromTo(
-        year,
-        { rotation: c.mobile ? -30 : -90, yPercent: 20, opacity: 0 },
-        {
-          rotation: 0,
-          yPercent: 0,
-          opacity: 1,
-          ease: "power2.out",
-          scrollTrigger: { trigger: item, start: "top 96%", end: "top 58%", scrub: 0.5 },
-        }
-      );
-    }
-    const enter = gsap.timeline({ scrollTrigger: { trigger: item, start: "top 85%", once: true } });
-    if (rule) enter.from(rule, { scaleX: 0, transformOrigin: "left center", duration: 1.4, ease: "expo.out" }, 0);
-    if (body) enter.from(body.children, { y: 26, autoAlpha: 0, duration: 0.9, ease: "power3.out", stagger: 0.05 }, 0.1);
-  });
+  return createDial(el, { compact: c.mobile });
 };
 
 /**
- * Experience: a vertical, sticky title on the left (outlined, filling with
- * ink as you scroll) and the timeline as an index of giant years.
+ * Experience: the calendar as a hairline, with the year above it and the role
+ * below it. Scroll runs the clock back, stop by stop. Work is printed in ink and
+ * study on paper: a circle opens from the line and inverts the frame, or, without
+ * motion, those entries simply sit on paper in the list.
  */
 export default function Experience() {
   const root = useRef<HTMLElement>(null);
   useMotion(root, setupExperience);
 
-  const first = timeline[timeline.length - 1]?.year;
-  const last = timeline[0]?.year;
-
   return (
-    <section ref={root} id="experience" tabIndex={-1} className="xp" aria-labelledby="experience-title">
-      <div className="xp__grid">
-        <div className="xp__aside">
-          <h2 id="experience-title" className="xp__vert">
-            <span className="xp__vert-text t-stroke">Experience</span>
-            <span className="xp__vert-text xp__vert-fill" data-xp-fill aria-hidden="true">
-              Experience
-            </span>
-          </h2>
+    <section
+      ref={root}
+      id="experience"
+      tabIndex={-1}
+      className="xp"
+      aria-labelledby="experience-title"
+      style={{ "--count": timeline.length } as CSSProperties}
+    >
+      <div className="xp__stage" data-xp-stage>
+        <div className="xp__hud t-label">
+          <p data-rise>(04) — Experience</p>
+          <p className="xp__range t-muted tabular" data-rise>
+            {firstYear} — {lastYear}
+          </p>
+          <p className="xp__step tabular" aria-hidden="true" data-rise>
+            (<span data-xp-step>00</span>/{pad(timeline.length)})
+          </p>
         </div>
 
-        <div className="xp__main">
-          <header className="xp__head t-label">
-            <p data-rise>(04) — Experience</p>
-            <p className="t-muted tabular" data-rise>
-              {first} — {last}
-            </p>
-          </header>
-
-          <ol className="xp__list" data-xp-list>
-            {timeline.map((entry, i) => (
-              <li key={`${entry.org}-${entry.year}`} className="xp__item" data-xp-item>
-                <span className="xp__rule" data-xp-rule aria-hidden="true" />
-                <p className="xp__year tabular">
-                  <span className="xp__year-in" data-xp-year>
-                    {entry.year}
+        <div className="xp__frame">
+          {/* The list carries each year as text; the rolling numerals are only its picture. */}
+          <div className="xp__dial tabular" aria-hidden="true">
+            {Array.from(String(lastYear), (_, column) => (
+              <span key={column} className="xp__digit">
+                <span className="xp__digit-in" data-xp-digit>
+                  <span className="xp__strip" data-xp-strip>
+                    {DIGITS.map((digit) => (
+                      <span key={digit}>{digit}</span>
+                    ))}
                   </span>
-                </p>
-                <div className="xp__body" data-xp-body>
-                  <p className="xp__kind t-label">
-                    <span className="tabular">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="t-muted">{entry.kind}</span>
-                  </p>
-                  <h3 className="xp__role">{entry.role}</h3>
-                  <p className="xp__org">{entry.org}</p>
-                  <p className="xp__meta t-label t-muted">
-                    {entry.period ? `${entry.place} — ${entry.period}` : entry.place}
-                  </p>
-                  {entry.summary ? <p className="xp__summary t-small t-muted">{entry.summary}</p> : null}
-                  {entry.current ? (
-                    <p className="xp__now t-label">
-                      <span className="status-dot" aria-hidden="true" />
-                      Current
+                </span>
+              </span>
+            ))}
+          </div>
+
+          <h2 id="experience-title" className="xp__title" data-xp-fade>
+            <span className="xp__mask line-mask">
+              <span className="xp__line line-inner" data-xp-title>
+                Experience
+              </span>
+            </span>
+          </h2>
+          <div className="xp__facts xp__facts--intro">
+            <p className="xp__intro t-small t-muted" data-xp-intro data-xp-fade>
+              Newest first. Work in ink, study on paper.
+            </p>
+          </div>
+
+          <div className="xp__axis" data-xp-axis aria-hidden="true">
+            <span className="xp__axis-line" data-xp-axis-line />
+            <span className="xp__rail" data-xp-rail>
+              <span className="xp__mark" data-xp-mark />
+            </span>
+            {years.map((year) => (
+              <span
+                key={year}
+                className={`xp__tick${entryYears.includes(year) ? " xp__tick--stop" : ""}`}
+                style={{ "--at": positionOf(year) } as CSSProperties}
+                data-xp-tick={year}
+              >
+                <span className="xp__tick-label t-label tabular">{year}</span>
+              </span>
+            ))}
+          </div>
+
+          <ol className="xp__list">
+            {timeline.map((entry, i) => (
+              <li
+                key={`${entry.org}-${entry.year}`}
+                className={`xp__item xp__item--${entry.kind.toLowerCase()}`}
+                data-xp-item
+                data-xp-fade
+                data-xp-kind={entry.kind}
+                data-xp-year={entry.year}
+                data-xp-at={positionOf(Number(entry.year))}
+              >
+                <p className="xp__year tabular">{entry.year}</p>
+                <h3 className="xp__role">
+                  <span className="xp__mask line-mask">
+                    <span className="xp__line line-inner" data-xp-role>
+                      {entry.role}
+                    </span>
+                  </span>
+                </h3>
+                <div className="xp__facts">
+                  <div className="xp__kind t-label" data-xp-fact>
+                    <p>
+                      <span className="tabular">({pad(i + 1)})</span>
+                      <span
+                        className={`xp__glyph glyph${entry.kind === "Education" ? " glyph--ring" : ""}`}
+                        aria-hidden="true"
+                      />
+                      {entry.kind}
+                    </p>
+                    {entry.current ? (
+                      <p>
+                        <span className="status-dot" aria-hidden="true" />
+                        Current
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="xp__who" data-xp-fact>
+                    <p className="xp__org">{entry.org}</p>
+                    <p className="xp__meta t-label t-muted">
+                      <span>{entry.place}</span>
+                      {entry.period ? <span className="tabular">{entry.period}</span> : null}
+                    </p>
+                  </div>
+                  {entry.summary ? (
+                    <p className="xp__summary t-small t-muted" data-xp-fact>
+                      {entry.summary}
                     </p>
                   ) : null}
                 </div>
@@ -109,6 +153,8 @@ export default function Experience() {
             ))}
           </ol>
         </div>
+
+        <span className="xp__lens" data-xp-lens aria-hidden="true" />
       </div>
     </section>
   );
